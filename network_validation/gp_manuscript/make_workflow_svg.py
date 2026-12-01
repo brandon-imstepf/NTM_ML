@@ -92,6 +92,8 @@ text(px + pw / 2, 180, "Linear regression", 42)
 rect(px, 218, pw, 250, "#b4a7d6")
 text(px + pw / 2, 268, "Symbolic regression", 42)
 nodes = {"+": (1205, 315), "×": (1153, 380), "exp": (1258, 380), "3": (1120, 448), "x1": (1188, 448), "x2": (1258, 448)}
+SR_DY = 218 + 125 - (291 + 472) / 2   # center the tree (y 291-472) vertically in the SR box
+nodes = {k: (x, y + SR_DY) for k, (x, y) in nodes.items()}
 for a, b in [("+", "×"), ("+", "exp"), ("×", "3"), ("×", "x1"), ("exp", "x2")]:
     (xa, ya), (xb, yb) = nodes[a], nodes[b]
     add(f'<line x1="{xa}" y1="{ya + 24}" x2="{xb}" y2="{yb - 24}" stroke="#222" stroke-width="2"/>')
