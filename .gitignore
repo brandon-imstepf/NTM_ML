@@ -23,3 +23,6 @@ parameter_recovery/recovery_log.txt
 # before 11/21 stay tracked until removed), MATLAB/LaTeX logs
 *.png
 *.log
+
+# JMM 2027 talk material (kept out of git, 12/8)
+visualizations/jmm_2027/

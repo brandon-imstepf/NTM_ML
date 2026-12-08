@@ -96,6 +96,7 @@ def compare(other):
             if r == 1: ax.set_xlabel("MLP SHAP")
             if i == 0: ax.set_ylabel(f"{tlab}\n{NAMES[other]} SHAP", fontsize=14)
             rows.append(dict(other=other, target=t, input=INPUTS[i], r2_identity=r2, corr=rho,
+                             slope_origin=slope0(x, y),
                              mean_abs_mlp=np.abs(x).mean(), mean_abs_other=np.abs(y).mean(),
                              mean_abs_diff=np.abs(y - x).mean()))
         vert.append((tlab, pm, po, dis, order, norm))
@@ -132,13 +133,70 @@ def compare(other):
     # (11/17) no suptitle on the comparison figure: it is a Supplementary figure and its caption says this
     fig2.suptitle(f"Where {NAMES[other]} and MLP Shapley values disagree", fontsize=16, fontweight="bold")
     OUT.mkdir(parents=True, exist_ok=True)
+    # (12/4) the supplementary figure is now paper_figure (square panels, slope b); the
+    # 11/20 vertical version is kept as *_vertical_r2 for comparison
     fig3 = vertical(vert, other)
+    fig4 = paper_figure(vert, other)
     for f, name in [(fig, f"shapley_compare_mlp_{other}"), (fig2, f"shapley_disagreement_mlp_{other}"),
-                    (fig3, f"shapley_compare_mlp_{other}_vertical")]:
-        f.savefig(OUT / f"{name}.png", dpi=200, facecolor="white")
+                    (fig3, f"shapley_compare_mlp_{other}_vertical_r2"),
+                    (fig4, f"shapley_compare_mlp_{other}_vertical")]:
+        f.savefig(OUT / f"{name}.png", dpi=300, facecolor="white")
         f.savefig(OUT / f"{name}.pdf", facecolor="white")
         plt.close(f)
     return rows
+
+
+def slope0(x, y):
+    """Least-squares slope through the origin, y = b x (as in the network figure, Fig. 10)."""
+    return float(x @ y / (x @ x))
+
+
+# (12/4, Suzanne) colours with no pale middle, so that every point shows on white:
+# blue (small disagreement) -> purple -> red (large)
+from matplotlib.colors import LinearSegmentedColormap
+CMAP_VIS = LinearSegmentedColormap.from_list("bpr", ["#2b6cb0", "#7b3fa0", "#d7301f"])
+FIT = "#d62728"
+
+
+def square_panel(ax, x, y, dis, order, norm, s, fs, lw):
+    """One input: GP against MLP SHAP, square panel with equal limits; dashed y = x,
+    red least-squares fit through the origin y = b x, b in the upper left."""
+    lim = [min(x.min(), y.min()), max(x.max(), y.max())]
+    lim = [lim[0] - 0.05 * (lim[1] - lim[0]), lim[1] + 0.05 * (lim[1] - lim[0])]
+    b = slope0(x, y)
+    ax.plot(lim, lim, "--", color="0.45", lw=lw, zorder=1)
+    sc = ax.scatter(x[order], y[order], s=s, c=dis[order], cmap=CMAP_VIS, norm=norm, alpha=0.9,
+                    lw=0, zorder=2)
+    ax.plot(lim, [b * lim[0], b * lim[1]], color=FIT, lw=lw * 1.3, zorder=3)
+    ax.set_xlim(lim); ax.set_ylim(lim); ax.set_box_aspect(1)
+    ax.text(0.04, 0.96, f"$b$ = {b:.2f}", transform=ax.transAxes, va="top", fontsize=fs)
+    return sc, b
+
+
+def paper_figure(vert, other):
+    """(12/4, Suzanne) Supplementary figure: square panels, slope b of a least-squares fit
+    through the origin instead of R^2 about y = x, larger and darker points. phi_tau in the
+    top two rows, Delta_tau in the bottom two (the six inputs in 2 x 3), one colour bar per
+    target; drawn at its printed size (13.1 cm, the sn-jnl text width)."""
+    cm = 1 / 2.54
+    with plt.rc_context({"font.size": 9}):
+        fig = plt.figure(figsize=(13.1 * cm, 20.5 * cm), layout="constrained")
+        subs = fig.subfigures(2, 1, hspace=0.02)
+        for sub, (tlab, pm, po, dis, order, norm) in zip(subs, vert):
+            axs = sub.subplots(2, 3)
+            for i, ax in enumerate(axs.flat):
+                sc, _ = square_panel(ax, pm[:, i], po[:, i], dis, order, norm, s=5, fs=9, lw=0.9)
+                ax.tick_params(labelsize=8, length=2.5, pad=1.5)
+                ax.set_title(LABELS[i], fontsize=11, pad=2)
+                if i >= 3: ax.set_xlabel("MLP SHAP value", fontsize=9)
+                if i % 3 == 0: ax.set_ylabel(f"{NAMES[other]} SHAP value", fontsize=9)
+            sub.suptitle(tlab, fontsize=12)
+            sub.colorbar(sc, ax=axs, location="right", shrink=0.85, aspect=25, pad=0.02,
+                         label="Disagreement (sum over inputs)")
+        handles = [plt.Line2D([], [], ls="--", color="0.45", lw=0.9, label="$y = x$"),
+                   plt.Line2D([], [], color=FIT, lw=1.2, label="least-squares fit through the origin, $y = bx$")]
+        fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False, fontsize=9)
+    return fig
 
 
 def vertical(vert, other):
