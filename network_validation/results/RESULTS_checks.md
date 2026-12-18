@@ -96,6 +96,9 @@ NMSE over the 32 x 32 (N1, N2) grid, median [min, max]:
   - SR 194.7 ± 4.8 s (73.2x)
   - GP 280.9 ± 6.7 s (50.7x)
   - LR 194.5 ± 3.6 s (73.3x)
+- **Superseded (12/9):** the paper's Table 4 now uses the restructured simulator at the primary
+  parameter set (`timing_table4_primary.csv`: numeric 2532 ± 27 s, MLP 12.6 ± 0.2 s, 200x). The
+  numbers above are those of the first submission.
 
 ## Regenerate
 From `network_validation/`, in MATLAB:

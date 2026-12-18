@@ -5,8 +5,9 @@ queries and training samples). Measured points, and for 'linear' a power-law fit
 (a) time per query; (b) set-up time (Delaunay triangulation; k-d tree);
 (c) time of the surrogate evaluations of one network simulation, 4.2e4 queries
 (276 edges x 151 time points), with the run time of the numeric NTM for
-reference (14,254 s, Table 4 of the main text, one thread of a cluster node;
-the timings here are on a different machine).
+reference (mean of the numeric runs of Table 4 of the main text,
+results/timing_table4_primary.csv, one thread of a cluster node; before 12/9 the
+original code's 14,254 s; the timings here are on a different machine).
 
     python plot_griddatan_timing.py      # outputs_nm/griddatan_timing.png/.pdf
 
@@ -24,7 +25,8 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 T = pd.read_csv(HERE / "results" / "griddatan_timing.csv")
 N_QUERIES = 276 * 151
-T_NUMERIC = 14254.0
+_R = pd.read_csv(HERE / "results" / "timing_table4_primary.csv")
+T_NUMERIC = float(_R.loc[_R.method == "numeric", "runtime_s"].mean())   # (12/9) was 14254.0
 plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
                      "mathtext.fontset": "stix", "font.size": 18.75})
 COL = {"nearest": "#1f77b4", "linear": "#d62728"}

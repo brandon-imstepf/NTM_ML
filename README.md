@@ -105,19 +105,32 @@ runs that did not finish (non-finite values) is in parentheses:
 
 ### Speed
 
-Run time of one 180-day network simulation (mean ± s.d. over repeated runs):
+Run time of one 180-day network simulation at the primary parameter set (CA1 seed, γ = 0.005,
+λ = 0.02, δ = 20, ε = 80), as in Table 4 of the paper. The table gives the mean ± standard error
+over five repeats, each on one CPU thread of an Intel Xeon Gold 5215 (MATLAB R2022b). The times
+cover the simulation only:
 
 | Model | Run time (s) | Speedup |
 |---|---|---|
-| Numeric NTM | 14,254 ± 344 | 1× |
-| LR   | 194.5 ± 3.6 | 73× |
-| SR   | 194.7 ± 4.8 | 73× |
-| 1-NN | 202.0 ± 1.0 | 71× |
-| GP   | 280.9 ± 6.7 | 51× |
-| MLP  | 195.6 ± 4.6 | 73× |
+| Numeric NTM | 2,532 ± 27 (42 min) | 1× |
+| LR   | 13.6 ± 0.2 | 186× |
+| SR   | 12.2 ± 0.4 | 208× |
+| 1-NN | 19.5 ± 0.2 | 130× |
+| GP   | 34.4 ± 0.2 | 74× |
+| MLP  | 12.6 ± 0.2 | 200× |
 
-LR, SR and MLP take almost the same time. The remaining ~195 s is the rest of the simulation (the
-node equations), not the surrogate.
+LR, SR and MLP take almost the same time. What remains (about 12–14 s) does not depend on the
+surrogate: it is mostly the integration of the edge profiles for the mass coefficients at every time
+step. The 1-NN and GP sNTMs are slower because each 1-NN prediction searches the 10⁶ training
+samples and each GP prediction evaluates the kernel against its 5,000 training samples.
+
+Building the surrogates is a one-time cost of about 8.7×10⁴ core-hours, mostly the MLP grid search
+(Table 4 of the paper). At the MLP sNTM's speed, this cost is recovered after about 1.2×10⁵
+simulations.
+
+The raw timings are in `network_validation/results/timing_table4_primary.csv`. These numbers
+replace those of the first submission (14,254 s for the numeric NTM, 73× for the MLP), which were
+measured with the original simulator code at a different parameter set.
 
 ### Single edge
 
@@ -158,7 +171,7 @@ both targets; next come N₁ and N₂ for φ_τ, and λ for Δ_τ.
 | `models/` | Model files used in the simulations: MLP weights, compact GP model, LR coefficients. |
 | `run_sntm_cases.m`, `run_local.m`, `run_cases.slurm` | Run the rows of a manifest (`manifests/*.csv`), on a PC or as a SLURM array. |
 | `gp_manuscript/` | Scripts for the revised paper's tables and figures (see [Reproducing the results](#reproducing-the-results)). |
-| `timing_table3.m` | Run-time table from repeated timing runs. |
+| `timing_table3.m` | Run-time table from repeated timing runs (Table 4: `timing_table3('outputs_timing_primary', 'timing_table4_primary.csv')`). |
 | `solver_check/` | Diagnosis of the numeric network flux solver. |
 | `results/` | CSV results, LaTeX tables and dated logs (`RESULTS_*.md`) with the commands that regenerate them. |
 | `CHECKING.md`, `FIG8_OFFSET.md` | How to check cluster runs and compare them; the investigation of the network offsets. |
@@ -254,7 +267,7 @@ inputs.
 | Regional accuracy at the primary parameter set | `plot_fig8_gp.m` (call shown in its header) |
 | Network error over all 40 settings | `network_error_all.m`, then `../make_table_network_all.py` |
 | Error over time | `plot_mse_var_time.m`, `../plot_network_by_month.py` |
-| Run times | `../timing_table3.m` |
+| Run times (Table 4) | `../timing_table3.m` with `('outputs_timing_primary', 'timing_table4_primary.csv')`; cluster job `../run_timing_primary.slurm` |
 | Supplementary error and GP size figures | `plot_supp_error_fig.m`, `plot_supp_gp_size.m` |
 
 Notes:
