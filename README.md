@@ -154,12 +154,11 @@ both targets; next come N₁ and N₂ for φ_τ, and λ for Δ_τ.
 | `data/` | Single-edge training and validation data. The MLP data (11 files of 10⁵ samples) are in `data_neural_network_model/training_data_e6/`; the LR and SR data are in `data_baseline_models/`. |
 | `linear_regression/` | LR variants (linear, quadratic, interaction, all terms), forward feature selection, feature importance, and the bootstrap of the variants. |
 | `Symbolic_Regression/` | PySR training script, plus error and plotting utilities (see `readme_pysr_runmodes.md`). |
-| `griddatan/` | The 1-NN surrogate (`griddatan` 'nearest' on scaled inputs) and its validation; it has its own `README.md`. |
-| `gaussian_process-interpolant/` | GP fits and their comparison tables (MATLAB). |
-| `mlp_training/` | MLP architecture, hyperparameter grid search with 10-fold cross-validation, SHAP analysis, and the Docker files used for training. |
+| `gaussian_process-interpolant/` | The GP configuration search (`gaussian_process.m`) and its comparison tables. The 1-NN surrogate is `network_validation/interp_training_data.m` (MATLAB `griddatan`/k-d tree lookup on the 10⁶ MLP training samples). |
+| `mlp_training/` | MLP architecture, hyperparameter grid search with 10-fold cross-validation, and the Docker files used for training. |
 | `network_validation/` | Network simulations with each surrogate, the cluster scripts that run them, and the analyses behind the paper's tables and figures. Details below. |
-| `parameter_recovery/` | Exploratory single-edge parameter-recovery experiments (not part of the paper). |
-| `visualizations/` | Notebooks from the first submission, and scripts for talk figures (`ntm_math/`, `jmm_2027/`). |
+| `parameter_recovery/` | Only the input scaling of the SR surrogate (`flux_scaling_params.mat`, `emc_scaling_params.mat`), read by `network_validation/make_surrogate.m`. |
+| `visualizations/` | Notebooks for Fig. 7 (`figure6_nn_heatmaps.ipynb`) and Fig. 11 (`figure9_bio_figure.ipynb`, `figure8b_figure11_network_sim.ipynb`); the file names keep the first submission's figure numbers. |
 | `docs/figures/` | Figures used in this README. |
 
 ### `network_validation/` in more detail
@@ -172,9 +171,8 @@ both targets; next come N₁ and N₂ for φ_τ, and λ for Δ_τ.
 | `run_sntm_cases.m`, `run_local.m`, `run_cases.slurm` | Run the rows of a manifest (`manifests/*.csv`), on a PC or as a SLURM array. |
 | `gp_manuscript/` | Scripts for the revised paper's tables and figures (see [Reproducing the results](#reproducing-the-results)). |
 | `timing_table3.m` | Run-time table from repeated timing runs (Table 4: `timing_table3('outputs_timing_primary', 'timing_table4_primary.csv')`). |
-| `solver_check/` | Diagnosis of the numeric network flux solver. |
+| `solver_check/SOLVER_CHECK.md` | Why the numeric flux is solved edge by edge (diagnosis of the original joint solve). |
 | `results/` | CSV results, LaTeX tables and dated logs (`RESULTS_*.md`) with the commands that regenerate them. |
-| `CHECKING.md`, `FIG8_OFFSET.md` | How to check cluster runs and compare them; the investigation of the network offsets. |
 
 ## Requirements
 
@@ -237,7 +235,7 @@ Other environment variables:
 | `SNTM_RELTOL`, `SNTM_ABSTOL` | ODE tolerances. |
 
 On a SLURM cluster, `run_cases.slurm` runs a manifest as an array job. Its header lists example
-commands. `CHECKING.md` explains how to check the results.
+commands.
 
 ## Data format
 
@@ -257,22 +255,41 @@ The scripts below are in `network_validation/gp_manuscript/` and write to its `f
 or to `network_validation/results/`. Each script's header comment gives its exact calls and
 inputs.
 
-| Result | Script(s) |
+| Result | Script(s), run in this order |
 |---|---|
-| Workflow figure | `make_workflow_svg.py` |
-| LR and SR results figures | `plot_sr_lr_results.m` |
-| 1-NN and GP results figures | `plot_results_variants.m` |
-| Single-edge table (Table 1) | `table1_bootstrap.m`, `lr_variants_table1.m`, `gp_single_edge_table.m` |
-| Shapley values | `shapley_surrogates.m`, then `plot_shapley_super.py` and `plot_shapley_compare.py` |
-| Regional accuracy at the primary parameter set | `plot_fig8_gp.m` (call shown in its header) |
-| Network error over all 40 settings | `network_error_all.m`, then `../make_table_network_all.py` |
-| Error over time | `plot_mse_var_time.m`, `../plot_network_by_month.py` |
-| Run times (Table 4) | `../timing_table3.m` with `('outputs_timing_primary', 'timing_table4_primary.csv')`; cluster job `../run_timing_primary.slurm` |
-| Supplementary error and GP size figures | `plot_supp_error_fig.m`, `plot_supp_gp_size.m` |
+| Fig. 2 (workflow) | `make_workflow_svg.py` |
+| Fig. 3 (LR), Fig. 4 (SR) | `plot_sr_lr_results.m` (uses `../lr_selection_curve.py`) |
+| Fig. 5 (1-NN), Fig. 6 (GP) | `plot_results_variants.m` |
+| Fig. 7 (MLP grid search) | `visualizations/figure6_nn_heatmaps.ipynb` |
+| Fig. 8; Supp. Figs. S4–S6 | `shapley_surrogates.m`, then `plot_shapley_super.py` (Fig. 8), `plot_shapley_fig6.py` (S4, S5), `plot_shapley_compare.py` (S6) |
+| Fig. 9 (network simulations) | `glass_brain_images.m`, `plot_trajectory_sets.m`; panels assembled by hand |
+| Fig. 10 | `plot_fig8_gp.m` with the primary-parameter-set call in its header |
+| Fig. 11 | `visualizations/figure9_bio_figure.ipynb` |
+| Table 1 | `linear_regression/lr_variants_bootstrap.py`, `table1_bootstrap.m`, `lr_variants_table1.m`, `gp_single_edge_table.m` |
+| Table 2 (LR feature importance) | `linear_regression/feature_selection_and_importance.ipynb`, `linear_regression/lr_fold_spread.py` |
+| Table 3; Supp. Tables S3, S4 | `network_error_all.m`, then `../make_table_network_all.py`; Table 3b also `../edge_vs_ood.m` |
+| Table 4 | `../timing_table3.m` with `('outputs_timing_primary', 'timing_table4_primary.csv')` (cluster job `../run_timing_primary.slurm`); time per training sample `../time_single_edge.m` |
+| Supp. Figs. S2, S3 | `plot_supp_error_fig.m` |
+| Supp. Fig. S7, Table S2 | `griddatan_timing.m` then `../plot_griddatan_timing.py`; `griddatan_linear_test.m` |
+| Supp. Fig. S8 | `../plot_fig_sy.m` with `([], "all")` |
+| Supp. Section S4.1 (stability, mass balance) | `../network_checks_l2f.m`, `../mass_balance_l2f.m`, `../gp_trajectory_l2f.m`, `../make_table_sy.py` |
+| Supp. Table S5 (error by month) | `../plot_network_by_month.py` |
+| Supp. Section S5, Table S6 | `../edge_inputs_l2f.m`; `../domain_edge_error.m` then `../make_table_domain_edge.py` |
+| Supp. Table S7, Fig. S9 (GP size) | `supp_gp_griddatan.m`, `gp_size_add_saved.m`, `griddatan_size_curve.m`, then `plot_supp_gp_size.m` |
+| Supp. Table S8 (SR searches) | `../make_sr_runs_table.py` |
+| Supp. Table S9 (original setting) | `plot_fig8_sets.m`, then `../make_table_original_setting.py` |
+| Time-step test (response R2.M4) | `../time_step_consistent.m` |
+
+A bare file name is in `network_validation/gp_manuscript/`, `../` is `network_validation/`, and a path
+that starts with a top-level folder is relative to the repository root. The network runs these scripts read
+are made by `../run_local.m` or `../run_cases.slurm` from the manifests in `../manifests/`
+(written by the `../make_*manifest*.py` scripts).
 
 Notes:
 - The network-simulations figure (`docs/figures/network_simulations.png`) was assembled outside
   this repository. Its glass brains come from `glass_brain_images.m` and its regional curves
   from `plot_trajectory_sets.m`.
 - The glass-brain images are made with [Brainframe](https://github.com/Raj-Lab-UCSF/Brainframe).
-- The notebooks in `visualizations/` draw the figures of the first submission.
+- Fig. 1 and Supplementary Fig. S1 have no script in this repository.
+- Earlier exploratory work (parameter recovery, the first 1-NN/GP comparison, solver diagnostics) was
+  removed from the current version on 12/18 and remains in the git history.
